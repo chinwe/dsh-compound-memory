@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.9 - 2026-12-12
+
+Aligns with compound-memory 0.5.14 on PyPI and the GitHub Release (structured `types` and `lesson_role` search filters with lexical cache v4, incremental `extract --since` and gated `extract-apply`, bilingual `PatternRule` extraction, `skill-export` multi-host registry and drift check, modular `cli/` package, 100% strict mypy, and canonical `verify.py` / `release.py` automation landed upstream in 0.5.13 and 0.5.14). This package is a host bundle bump. The bundled `skills/compound-memory/SKILL.md` is verified identical to upstream tag `v0.5.14` (`2fd66bb`). The bundle still launches unpinned `compound-memory` via `uvx --from compound-memory compound-memory-server`. No new MCP tool, no install, lifecycle, or `postinstall` scripts, and no server LLM (ADR-0001).
+
+- `index.js`, `cordis.patch.yml`, `skills/compound-memory/SKILL.md`, and `publish.yml` are unchanged. The MCP row is still stdio `uvx` with `--from` `compound-memory`, not pinned to `==0.5.14`.
+- README install lines now say package version 0.1.9.
+- The package manifest test expects version 0.1.9.
+
 ## 0.1.8 - 2026-10-30
 
 Aligns with compound-memory 0.5.12 on PyPI and the GitHub Release (skill promote, skill-export, docs, and the TLA+ write-lock proof landed upstream). This package is a host bundle bump. The bundled skill is refreshed from upstream tag `v0.5.12` (`e79c9058`, `skills/compound-memory/SKILL.md`): `skill` keys, CLI `skill-export` / `skill-export-apply` (ADR-0014), and the confidence ceiling citation now point at ADR 0012. The bundle still launches unpinned `compound-memory` via `uvx --from compound-memory compound-memory-server`. No new MCP tool, no install, lifecycle, or `postinstall` scripts, and no server LLM (ADR-0001).
