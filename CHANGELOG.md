@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.11 - 2026-12-13
+
+Aligns with compound-memory 0.5.16 on PyPI and the GitHub Release (storage entry gating consolidation in `storage/gate.py`, single-scan `scan_distill` for `dream_proposals` and `dream_apply`, and read-only deterministic session-start CLI `brief`). This package is a host bundle bump. The bundled `skills/compound-memory/SKILL.md` is verified byte-for-byte identical to upstream tag `v0.5.16` (`da54c31`). The bundle still launches unpinned `compound-memory` via `uvx --from compound-memory compound-memory-server`. No new MCP tool, no install, lifecycle, or `postinstall` scripts, and no server LLM (ADR-0001).
+
+- `skills/compound-memory/SKILL.md` verified identical to upstream `v0.5.16` (`da54c31`).
+- `index.js`, `cordis.patch.yml`, and `publish.yml` are unchanged. The MCP row is still stdio `uvx` with `--from` `compound-memory`, not pinned to `==0.5.16`.
+- README install lines now say package version 0.1.11.
+- The package manifest test expects version 0.1.11.
+
 ## 0.1.10 - 2026-12-13
 
 Aligns with compound-memory 0.5.15 on PyPI and the GitHub Release (deterministic bilingual retrieval benchmark and verify gate, conservative single-channel lexical noise floor, host SessionStart project slug detection and SKILL spec sync, write-time 7-class secret guard, and read-only CLI `report` in json/markdown/html). Syncs bundled `skills/compound-memory/SKILL.md` byte-for-byte with upstream tag `v0.5.15` (`f7ff9e8`). The bundle still launches unpinned `compound-memory` via `uvx --from compound-memory compound-memory-server`. No new MCP tool, no install, lifecycle, or `postinstall` scripts, and no server LLM (ADR-0001).
