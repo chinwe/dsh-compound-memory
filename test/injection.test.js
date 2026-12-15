@@ -233,7 +233,7 @@ test('package manifest stays free of DeepSeek runtime dependencies', () => {
   assert.equal(manifest.scripts?.postinstall, undefined)
   assert.equal(manifest.scripts?.prepare, undefined)
   assert.equal(manifest.scripts?.install, undefined)
-  assert.equal(manifest.engines.dsh, '>=0.2.0-rc.1 <0.3.0-0')
+  assert.equal(manifest.engines.dsh, '>=0.2.0-rc.1 <0.4.0-0')
 })
 
 test('the patch keeps the MCP stdio row and adds the rules plugin', () => {
