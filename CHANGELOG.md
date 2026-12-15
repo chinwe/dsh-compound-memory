@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.12 - 2026-12-15
+
+Expands `engines.dsh` compatibility range to `>=0.2.0-rc.1 <0.4.0-0` so DeepSeek Harness `0.3.0-rc.2` and `0.3.x` releases can install this bundle without hitting the compatibility gate (#17, #18). Verified against upstream `dsh-v0.3.0-rc.2` that `agent/pre-step`, `PreStepDecision`, `Session.events`, `@deepseek-ai/dsh-mcp-client`, and `@deepseek-ai/dsh-skill-filesystem` remain compatible. Continues aligning with `compound-memory` `0.5.16` on PyPI.
+
+- `engines.dsh` updated to `>=0.2.0-rc.1 <0.4.0-0` (admits `0.2.x` and `0.3.x` releases and prereleases while excluding `0.4.0` prereleases under `includePrerelease: true`).
+- `index.js`, `cordis.patch.yml`, `skills/compound-memory/SKILL.md`, and `publish.yml` are unchanged.
+- README install lines and package manifest test updated to version 0.1.12.
+
 ## 0.1.11 - 2026-12-13
 
 Aligns with compound-memory 0.5.16 on PyPI and the GitHub Release (storage entry gating consolidation in `storage/gate.py`, single-scan `scan_distill` for `dream_proposals` and `dream_apply`, and read-only deterministic session-start CLI `brief`). This package is a host bundle bump. The bundled `skills/compound-memory/SKILL.md` is verified byte-for-byte identical to upstream tag `v0.5.16` (`da54c31`). The bundle still launches unpinned `compound-memory` via `uvx --from compound-memory compound-memory-server`. No new MCP tool, no install, lifecycle, or `postinstall` scripts, and no server LLM (ADR-0001).
