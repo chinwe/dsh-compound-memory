@@ -15,7 +15,11 @@
  * @module dsh-compound-memory
  */
 
+import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { basename, join } from 'node:path'
 
 /** Cordis plugin name. The patch row id is the same string. */
 export const name = 'compound-memory-rules'
@@ -37,6 +41,12 @@ export const RULES = 'compound-memory: COMPOUND_MEMORY_AGENT_ID defaults to agen
 if (RULES.length > 400) {
   throw new Error(`dsh-compound-memory rules are ${RULES.length} characters; the limit is 400`)
 }
+
+const DEFAULT_BRIEF_BUDGET = 1500
+const BRIEF_TIMEOUT_MS = 2500
+const BRIEF_MAX_BUFFER = 65536
+const EMPTY_BRIEF_MARKER = '_No active memories matched this scope._'
+const DISABLED_FLAGS = new Set(['0', 'false', 'off', 'no'])
 
 function isObject(value) {
   return value !== null && (typeof value === 'object' || typeof value === 'function')
@@ -75,20 +85,87 @@ function hasPriorInjection(agent, messages) {
   }
 }
 
-function rulesMessage() {
+function normalizeSlug(raw) {
+  return String(raw || '')
+    .replace(/[\r\n]+/g, '-')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+}
+
+function runExec(cmd, args, options) {
+  return new Promise((resolve) => {
+    try {
+      execFile(cmd, args, options, (err, stdout) => {
+        if (err) {
+          resolve('')
+          return
+        }
+        resolve(typeof stdout === 'string' ? stdout : '')
+      })
+    } catch {
+      resolve('')
+    }
+  })
+}
+
+async function resolveProjectSlug(agent) {
+  if (process.env.COMPOUND_MEMORY_PROJECT) {
+    return normalizeSlug(process.env.COMPOUND_MEMORY_PROJECT)
+  }
+  const cwd = typeof agent?.cwd === 'string' && agent.cwd ? agent.cwd : process.cwd()
+  const top = (await runExec('git', ['rev-parse', '--show-toplevel'], {
+    cwd,
+    timeout: 1000,
+    maxBuffer: 4096,
+  })).trim()
+  return top ? normalizeSlug(basename(top)) : ''
+}
+
+function parseBudget(raw) {
+  if (!raw || !/^[1-9][0-9]*$/.test(String(raw).trim())) return DEFAULT_BRIEF_BUDGET
+  return Number.parseInt(String(raw).trim(), 10)
+}
+
+async function loadBrief(agent) {
+  const flag = String(process.env.COMPOUND_MEMORY_BRIEF ?? '1').trim().toLowerCase()
+  if (DISABLED_FLAGS.has(flag)) return ''
+  const storeRoot = process.env.COMPOUND_MEMORY_ROOT || join(homedir(), '.agents', 'memory')
+  if (!storeRoot || !existsSync(join(storeRoot, 'namespaces'))) return ''
+  const slug = await resolveProjectSlug(agent)
+  const budget = parseBudget(process.env.COMPOUND_MEMORY_BRIEF_BUDGET)
+  const args = ['brief', '--ns', '_shared', '--budget-chars', String(budget), '--format', 'markdown']
+  const env = { ...process.env, COMPOUND_MEMORY_ROOT: storeRoot }
+  if (slug) {
+    args.push('--project', slug)
+  } else {
+    env.COMPOUND_MEMORY_PROJECT = ''
+  }
+  const out = (await runExec('compound-memory', args, {
+    env,
+    timeout: BRIEF_TIMEOUT_MS,
+    maxBuffer: BRIEF_MAX_BUFFER,
+  })).trim()
+  if (!out || out.includes(EMPTY_BRIEF_MARKER)) return ''
+  return out
+}
+
+function rulesMessage(text = RULES) {
   return {
     id: randomUUID(),
     role: 'user',
-    content: [{ type: 'text', text: RULES }],
+    content: [{ type: 'text', text }],
     source: { kind: SOURCE_KIND, form: 'instructions' },
   }
 }
 
 /**
  * Register one prepended `agent/pre-step` listener.
- * The first eligible `enter` of a live agent gets the reminder. Later steps
- * do not. A new agent object for a session that already has the reminder in
- * its log (resume, process restart) does not get a second copy.
+ * The first eligible `enter` of a live agent gets the reminder (and an
+ * optional read-only startup brief when the local store and CLI exist).
+ * Later steps do not. A new agent object for a session that already has the
+ * reminder in its log (resume, process restart) does not get a second copy.
  * @param {{ on: Function }} ctx host context; only `ctx.on` is used
  */
 export function apply(ctx) {
@@ -117,9 +194,14 @@ export function apply(ctx) {
     }
     remember(agent)
     const messages = Array.isArray(decision.messages) ? decision.messages : []
+    const injected = [rulesMessage()]
+    const brief = await loadBrief(agent)
+    if (brief) {
+      injected.push(rulesMessage(brief))
+    }
     return {
       ...decision,
-      messages: [...messages, rulesMessage()],
+      messages: [...messages, ...injected],
     }
   }, { prepend: true })
 }
