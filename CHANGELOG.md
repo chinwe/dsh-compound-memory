@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.14 - 2026-12-26
+
+Aligns with compound-memory 0.5.18 on PyPI and the GitHub Release (two new TLA+ formal verification suites, `VectorIndex.flush_pending` and `WriteLocker._end_batch` fixes, SessionStart `brief` injection, sparse `memory_search` signals, `avoid:`/`fixes:`/`contradicts:` id prefix-link resolution, and MCP `max_content_chars=4000`). Ships the refreshed bundled `skills/compound-memory/SKILL.md` synced byte-for-byte with upstream `0.5.18`, plus optional first-step read-only `brief` injection landed in #22. The bundle still launches unpinned `compound-memory` via `uvx --from compound-memory compound-memory-server`. No new MCP tool, no install, lifecycle, or `postinstall` scripts, and no server LLM (ADR-0001).
+
+- `index.js`: keeps `RULES` (356 chars) unchanged and appends an optional second instruction message from `compound-memory brief --ns _shared [--project <slug>] --budget-chars 1500 --format markdown` on the first eligible `enter` when the local binary and `<root>/namespaces` exist (with `COMPOUND_MEMORY_BRIEF=0|false|off|no` opt-out, 2500ms timeout, and empty-brief suppression) (#22).
+- `skills/compound-memory/SKILL.md` synced byte-for-byte with upstream `0.5.18` (sparse `key`/`lesson_role`/`disputed` signals, `max_content_chars=4000`, prefix-link id neighbor resolution, and bilingual `extract` wording).
+- README install lines and package manifest test updated to version 0.1.14.
+
 ## 0.1.13 - 2026-12-22
 
 Aligns with compound-memory 0.5.17 on PyPI and the GitHub Release (hardened sqlite-vec/embedding degradation paths, write-lock correspondence check wired into verify, unified `agent-dsh` host identity across docs and canonical `SKILL.md`, and read-only `ScanSnapshot` optimization across `dream`/`maintain`/`stats`). Ships the refreshed bundled `skills/compound-memory/SKILL.md` (verified byte-for-byte identical to upstream tag `v0.5.17`, `6561ae6`), plus GitHub Actions CI (`ci.yml`) and pre-publish `npm test` gating (`publish.yml`) landed in #20. The bundle still launches unpinned `compound-memory` via `uvx --from compound-memory compound-memory-server`. No new MCP tool, no install, lifecycle, or `postinstall` scripts, and no server LLM (ADR-0001).
