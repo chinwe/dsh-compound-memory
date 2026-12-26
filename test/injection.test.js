@@ -281,3 +281,55 @@ test('bundledSkillDir resolves the installed package skills directory', () => {
     rmSync(profile, { recursive: true, force: true })
   }
 })
+
+test('injects optional read-only brief when store exists and CLI returns content, and respects opt-out', async () => {
+  if (process.platform === 'win32') return
+  const { chmodSync, writeFileSync } = await import('node:fs')
+  const tmp = mkdtempSync(join(tmpdir(), 'dsh-brief-'))
+  const binDir = join(tmp, 'bin')
+  const storeRoot = join(tmp, 'mem')
+  mkdirSync(binDir)
+  mkdirSync(join(storeRoot, 'namespaces'), { recursive: true })
+  const fakeCli = join(binDir, 'compound-memory')
+  writeFileSync(
+    fakeCli,
+    '#!/bin/sh\necho "# compound-memory brief (ns=_shared project=demo-app, 2026-12-26)"\necho "- [fact] args=$*"\n',
+  )
+  chmodSync(fakeCli, 0o755)
+
+  const prevPath = process.env.PATH
+  const prevRoot = process.env.COMPOUND_MEMORY_ROOT
+  const prevProject = process.env.COMPOUND_MEMORY_PROJECT
+  const prevBrief = process.env.COMPOUND_MEMORY_BRIEF
+  process.env.PATH = `${binDir}:${prevPath || ''}`
+  process.env.COMPOUND_MEMORY_ROOT = storeRoot
+  process.env.COMPOUND_MEMORY_PROJECT = 'Demo_App'
+  delete process.env.COMPOUND_MEMORY_BRIEF
+
+  try {
+    const ctx = host()
+    apply(ctx)
+    const listener = ctx.listeners[0].fn
+    const decision = await listener({ agent: { id: 'brief-1', session: { events: [] } } }, async () => enter())
+    assert.equal(decision.messages.length, 3)
+    assert.equal(decision.messages[1].content[0].text, RULES)
+    assert.match(decision.messages[2].content[0].text, /# compound-memory brief/)
+    assert.match(decision.messages[2].content[0].text, /--project demo-app/)
+    assert.deepEqual(decision.messages[2].source, { kind: SOURCE_KIND, form: 'instructions' })
+
+    // Opt-out skips the second message.
+    process.env.COMPOUND_MEMORY_BRIEF = '0'
+    const disabled = await listener({ agent: { id: 'brief-2', session: { events: [] } } }, async () => enter())
+    assert.equal(disabled.messages.length, 2)
+    assert.equal(disabled.messages[1].content[0].text, RULES)
+  } finally {
+    process.env.PATH = prevPath
+    if (prevRoot === undefined) delete process.env.COMPOUND_MEMORY_ROOT
+    else process.env.COMPOUND_MEMORY_ROOT = prevRoot
+    if (prevProject === undefined) delete process.env.COMPOUND_MEMORY_PROJECT
+    else process.env.COMPOUND_MEMORY_PROJECT = prevProject
+    if (prevBrief === undefined) delete process.env.COMPOUND_MEMORY_BRIEF
+    else process.env.COMPOUND_MEMORY_BRIEF = prevBrief
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
